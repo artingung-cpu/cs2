@@ -19,3 +19,5 @@ Open in Android Studio or run `gradle assembleDebug` with Android SDK installed.
 APK output: `app/build/outputs/apk/debug/app-debug.apk`.
 
 Minimum Android: 6.0 (API 23). This remains a lightweight mobile prototype. Materials are generated procedurally in the shader rather than using high-resolution photographed texture maps. It does not yet include full real-time shadow maps, advanced skeletal animation, online multiplayer, full bomb defusal or spatial audio.
+
+Installable sideload build: the Android package ID is `com.tacticalstrike.game.v2`; the CI workflow builds a signed release APK and verifies its signature before publishing the artifact.
