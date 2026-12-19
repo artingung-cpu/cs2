@@ -4,14 +4,23 @@ android {
     namespace 'com.tacticalstrike.game'
     compileSdk 35
     defaultConfig {
-        applicationId 'com.tacticalstrike.game'
+        // Use a fresh package ID so this build can install alongside older
+        // test builds that may have been signed with a different debug key.
+        applicationId 'com.tacticalstrike.game.v2'
         minSdk 23
         targetSdk 28
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 2
+        versionName '0.2.0'
     }
     buildTypes {
-        release { minifyEnabled false }
+        debug {
+            // Keep the normal Android debug signing for easy sideloading.
+        }
+        release {
+            minifyEnabled false
+            // This is a sideload/test build, not a Play Store production key.
+            signingConfig signingConfigs.debug
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
