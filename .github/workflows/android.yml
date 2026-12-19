@@ -24,10 +24,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Build signed sideload APK
+        run: gradle --no-daemon assembleRelease
+      - name: Verify APK package and signature
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 1
       - uses: actions/upload-artifact@v4
         with:
-          name: tactical-strike-android
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: tactical-strike-android-install
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
