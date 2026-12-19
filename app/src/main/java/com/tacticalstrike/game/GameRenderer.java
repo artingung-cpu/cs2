@@ -124,17 +124,27 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     /** First-person rifle assembly: stock, receiver, barrel, handguard, magazine, grip and optic. */
     private void drawRifle(float fx,float fy,float fz){
         float rx=(float)Math.cos(yaw),rz=(float)Math.sin(yaw);
-        float bx=px+fx*.72f+rx*.34f, by=1.12f-pitch*.08f, bz=pz+fz*.72f+rz*.34f;
-        drawBox(bx,by,bz,.25f,.24f,.72f,new float[]{.12f,.14f,.15f,1});
-        drawBox(bx,by-.015f,bz-.47f,.20f,.19f,.42f,new float[]{.29f,.22f,.15f,1});
-        drawBox(bx,by+.015f,bz+.48f,.105f,.105f,.55f,METAL);
-        drawBox(bx,by-.17f,bz+.04f,.16f,.32f,.22f,new float[]{.09f,.10f,.11f,1});
-        drawBox(bx,by+.17f,bz-.02f,.16f,.09f,.24f,new float[]{.08f,.09f,.10f,1});
-        drawBox(bx,by+.23f,bz-.02f,.11f,.11f,.14f,new float[]{.05f,.06f,.06f,1});
-        drawBox(bx,by+.03f,bz+.29f,.14f,.05f,.16f,new float[]{.28f,.30f,.29f,1});
-        // muzzle flash is a short-lived warm flash on firing
+        float bx=px+fx*.78f+rx*.34f,by=1.12f-pitch*.08f,bz=pz+fz*.78f+rz*.34f;
+        drawWeaponPart(bx,by,bz,0,0,0,.25f,.23f,.72f,new float[]{.12f,.14f,.15f,1});
+        drawWeaponPart(bx,by,bz,0,0,.47f,.20f,.19f,.42f,new float[]{.29f,.22f,.15f,1}); // stock
+        drawWeaponPart(bx,by,bz,0,0,-.52f,.105f,.105f,.58f,METAL); // barrel
+        drawWeaponPart(bx,by,bz,0,-.17f,-.02f,.16f,.32f,.22f,new float[]{.09f,.10f,.11f,1}); // grip
+        drawWeaponPart(bx,by,bz,0,.17f,.03f,.16f,.09f,.24f,new float[]{.08f,.09f,.10f,1}); // rail
+        drawWeaponPart(bx,by,bz,0,.23f,.03f,.11f,.11f,.14f,new float[]{.05f,.06f,.06f,1}); // optic
+        drawWeaponPart(bx,by,bz,0,.03f,-.31f,.14f,.05f,.16f,new float[]{.28f,.30f,.29f,1}); // front sight
         if(firing&&ammo>0&&System.nanoTime()-lastShot<65_000_000L)
-            drawBox(bx,by,bz+.82f,.18f,.18f,.22f,new float[]{1,.62f,.12f,1});
+            drawWeaponPart(bx,by,bz,0,0,-.91f,.18f,.18f,.22f,new float[]{1,.62f,.12f,1});
+    }
+    private void drawWeaponPart(float bx,float by,float bz,float lx,float ly,float lz,float sx,float sy,float sz,float[] color){
+        float rx=(float)Math.cos(yaw),rz=(float)Math.sin(yaw);
+        float x=bx+rx*lx+(float)Math.sin(yaw)*lz;
+        float z=bz+rz*lx+(float)Math.cos(yaw)*lz;
+        Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,by+ly,z);
+        Matrix.rotateM(model,0,(float)Math.toDegrees(yaw),0,1,0);Matrix.scaleM(model,0,sx,sy,sz);
+        Matrix.multiplyMM(mvp,0,view,0,model,0);Matrix.multiplyMM(out,0,proj,0,mvp,0);
+        GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(mvpHandle,1,false,out,0);GLES20.glUniform4fv(colorHandle,1,color,0);
+        GLES20.glEnableVertexAttribArray(posHandle);cube.position(0);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,0,cube);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36);GLES20.glDisableVertexAttribArray(posHandle);
     }
 
     private void update(float dt,long now){
