@@ -27,9 +27,11 @@ jobs:
         run: godot --headless --path pc --editor --quit
       - name: Export Windows build
         run: |
+          set -eux
           mkdir -p pc/build
-          godot --headless --path pc --export-release "Windows Desktop" pc/build/TacticalStrike2.exe
-          test -s pc/build/TacticalStrike2.exe
+          cd pc
+          godot --headless --path . --export-release "Windows Desktop" build/TacticalStrike2.exe
+          test -s build/TacticalStrike2.exe
       - uses: actions/upload-artifact@v4
         with:
           name: tactical-strike-2-windows
