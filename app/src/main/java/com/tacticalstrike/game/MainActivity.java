@@ -37,18 +37,29 @@ public class MainActivity extends Activity {
             p.setTextSize(20);c.drawText("MOVE",75,h-145,p);c.drawText("AIM",w*.52f,h-145,p);
             circle(c,105,h-95,54,0x4433aaff);circle(c,w-105,h-105,55,0x66ff5533);
             p.setColor(Color.WHITE);p.setTextSize(22);c.drawText("FIRE",w-132,h-98,p);
-            p.setTextSize(18);c.drawText("RELOAD",w-130,55,p);c.drawText("HP "+game.health+"   AMMO "+game.ammo+"/"+game.reserve+"   KILLS "+game.kills,24,70,p);
+            p.setTextSize(18);c.drawText("RELOAD",w-130,55,p);
+            c.drawText("HP "+game.health+"   AMMO "+game.ammo+"/"+game.reserve+"   KILLS "+game.kills,24,70,p);
+            if(game.bombPlanted){p.setColor(0xffffcc55);p.setTextSize(24);c.drawText("BOMB: "+game.bombSeconds+"s",w*.43f,70,p);}
+            else if(game.canPlant()){p.setColor(0xffffdd66);p.setTextSize(22);c.drawText("SITE A — TAP PLANT",w*.38f,70,p);}
+            else {p.setColor(0xffeeeeee);p.setTextSize(18);c.drawText("SITE A: YELLOW ZONE",w*.40f,70,p);}
+            if(game.canPlant()||game.bombPlanted){
+                p.setColor(0xddbb7700);p.setStyle(Paint.Style.FILL);c.drawRoundRect(w-205,h-220,w-25,h-160,18,18,p);
+                p.setColor(Color.WHITE);p.setTextSize(22);c.drawText(game.bombPlanted?"PLANTED":"PLANT",w-177,h-180,p);
+            }
+            if(game.roundWon){p.setTextSize(42);p.setColor(Color.GREEN);c.drawText("BOMB DETONATED — ROUND WON",w*.20f,h*.48f,p);c.drawText("TAP TO RESTART",w*.38f,h*.58f,p);}
             if(game.dead){p.setTextSize(42);p.setColor(Color.RED);c.drawText("YOU ARE DOWN — TAP TO RESTART",w*.23f,h*.48f,p);}
+            postInvalidateDelayed(100);
         }
         @Override public boolean onTouchEvent(android.view.MotionEvent e){
             float x=e.getX(),y=e.getY(); int a=e.getActionMasked();
             if(a==MotionEvent.ACTION_DOWN){
                 sx=lastX=x;sy=lastY=y;
+                if((game.roundWon||game.dead)){game.restart();invalidate();return true;}
+                if(game.canPlant()&&x>getWidth()*.65f&&y>getHeight()*.68f&&y<getHeight()*.88f){game.plantBomb();invalidate();return true;}
                 if(x>getWidth()*.78f && y>getHeight()*.72f){game.setFire(true);shoot=true;}
                 else if(x>getWidth()*.78f && y<getHeight()*.25f){game.reload();}
                 else if(x<getWidth()*.35f){move=true;game.setMove(0,0);}
                 else {look=true;}
-                if(game.dead)game.restart();
                 return true;
             }
             if(a==MotionEvent.ACTION_MOVE){
