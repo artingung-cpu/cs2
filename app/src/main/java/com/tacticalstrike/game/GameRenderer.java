@@ -125,15 +125,42 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         drawBox(x,y+sy*.28f,z-sz*.505f,sx*.88f,.09f,.035f,new float[]{.62f,.43f,.23f,1});
         drawBox(x-sx*.28f,y,z-sz*.51f,.09f,sy*.85f,.035f,new float[]{.62f,.43f,.23f,1});
     }
+    /** Armed low-poly opponent with helmet, armor, animated legs and rifle. */
     private void drawEnemy(Enemy e){
-        float bob=(float)Math.sin(gameTime*5.5f+e.x)*.045f;
-        drawBox(e.x,.98f+bob,e.z,.72f,1.75f,.62f,new float[]{.22f,.27f,.25f,1});
-        drawBox(e.x,2.0f+bob,e.z,.5f,.48f,.5f,new float[]{.63f,.46f,.34f,1});
-        float stride=(float)Math.sin(gameTime*7.0f+e.z)*.18f;
-        drawBox(e.x-.48f,1.05f+bob,e.z,.22f,.85f,.25f,new float[]{.18f,.22f,.21f,1});
-        drawBox(e.x+.48f,1.05f+bob,e.z,.22f,.85f,.25f,new float[]{.18f,.22f,.21f,1});
-        drawBox(e.x-.22f,.38f+stride*.35f,e.z,.25f,.72f,.28f,METAL);
-        drawBox(e.x+.22f,.38f-stride*.35f,e.z,.25f,.72f,.28f,METAL);
+        float bob=(float)Math.sin(gameTime*5.5f+e.x)*.035f;
+        float stride=(float)Math.sin(gameTime*7.0f+e.z)*.20f;
+        drawBox(e.x,.98f+bob,e.z,.68f,1.72f,.55f,new float[]{.20f,.25f,.22f,1});
+        drawBox(e.x,1.12f+bob,e.z,.76f,.72f,.59f,new float[]{.29f,.32f,.25f,1});
+        drawBox(e.x,1.18f+bob,e.z-.32f,.48f,.48f,.045f,new float[]{.13f,.16f,.14f,1});
+        drawBox(e.x,2.0f+bob,e.z,.48f,.48f,.47f,new float[]{.57f,.40f,.29f,1});
+        drawBox(e.x,2.19f+bob,e.z,.53f,.22f,.53f,new float[]{.15f,.19f,.17f,1});
+        drawBox(e.x-.43f,1.22f+bob,e.z,.20f,.78f,.24f,new float[]{.22f,.27f,.22f,1});
+        drawBox(e.x+.43f,1.22f+bob,e.z,.20f,.78f,.24f,new float[]{.22f,.27f,.22f,1});
+        drawBox(e.x-.22f,.38f+stride*.35f,e.z,.24f,.72f,.27f,new float[]{.12f,.15f,.14f,1});
+        drawBox(e.x+.22f,.38f-stride*.35f,e.z,.24f,.72f,.27f,new float[]{.12f,.15f,.14f,1});
+        drawEnemyRifle(e,bob);
+    }
+    private void drawEnemyRifle(Enemy e,float bob){
+        float a=e.yaw,cs=(float)Math.cos(a),sn=(float)Math.sin(a);
+        float cx=e.x+sn*.43f,cy=1.28f+bob,cz=e.z-cs*.43f;
+        enemyPart(cx,cy,cz,0,0,0,.15f,.14f,.58f,a,new float[]{.075f,.085f,.08f,1});
+        enemyPart(cx,cy,cz,0,0,.30f,.13f,.12f,.25f,a,new float[]{.25f,.20f,.13f,1});
+        enemyPart(cx,cy,cz,0,0,-.47f,.055f,.06f,.48f,a,METAL);
+        enemyPart(cx,cy,cz,0,-.18f,.03f,.12f,.28f,.16f,a,new float[]{.09f,.10f,.09f,1});
+        enemyPart(cx,cy,cz,0,.12f,-.02f,.11f,.07f,.20f,a,METAL);
+        if(e.muzzle && System.nanoTime()-e.attack<100_000_000L)
+            enemyPart(cx,cy,cz,0,0,-.76f,.16f,.16f,.20f,a,new float[]{1f,.58f,.08f,1});
+    }
+    private void enemyPart(float bx,float by,float bz,float lx,float ly,float lz,float sx,float sy,float sz,float angle,float[] color){
+        float x=bx+(float)Math.sin(angle)*lz+(float)Math.cos(angle)*lx;
+        float z=bz-(float)Math.cos(angle)*lz+(float)Math.sin(angle)*lx;
+        Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,by+ly,z);
+        Matrix.rotateM(model,0,(float)Math.toDegrees(angle),0,1,0);Matrix.scaleM(model,0,sx,sy,sz);
+        Matrix.multiplyMM(mvp,0,view,0,model,0);Matrix.multiplyMM(out,0,proj,0,mvp,0);
+        GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(mvpHandle,1,false,out,0);GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);GLES20.glUniform4fv(colorHandle,1,color,0);
+        GLES20.glUniform3f(cameraHandle,px,1.68f,pz);GLES20.glUniform1f(timeHandle,gameTime);GLES20.glUniform1f(materialHandle,3f);
+        GLES20.glEnableVertexAttribArray(posHandle);cube.position(0);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,0,cube);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36);GLES20.glDisableVertexAttribArray(posHandle);
     }
     /** First-person rifle assembly: stock, receiver, barrel, handguard, magazine, grip and optic. */
     private void drawRifle(float fx,float fy,float fz){
@@ -173,8 +200,12 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         if(firing&&now-lastShot>145_000_000L){lastShot=now;if(ammo>0){ammo--;recoil=.22f;shoot();}}
         for(Enemy e:enemies)if(e.hp>0){
             float dx=px-e.x,dz=pz-e.z,d=(float)Math.sqrt(dx*dx+dz*dz);
-            if(d>1.5f){e.x+=dx/d*dt*1.05f;e.z+=dz/d*dt*1.05f;}
-            else if(now-e.attack>900_000_000L){e.attack=now;health=Math.max(0,health-8);}
+            e.yaw=(float)Math.atan2(dx,-dz);e.muzzle=false;
+            if(d>7.5f){e.x+=dx/Math.max(1f,d)*dt*.72f;e.z+=dz/Math.max(1f,d)*dt*.72f;}
+            if(d<19f&&d>1.8f&&now-e.attack>820_000_000L){
+                e.attack=now;e.muzzle=true;
+                if(random.nextFloat()<(d<9f?.78f:.48f))health=Math.max(0,health-(d<9f?7:4));
+            }
         }
         if(bombPlanted){long left=35-(now-bombStart)/1_000_000_000L;bombSeconds=Math.max(0,left);if(left<=0)roundWon=true;}
         if(health<=0)dead=true;
