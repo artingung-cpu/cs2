@@ -17,10 +17,10 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     volatile boolean firing=false,dead=false,bombPlanted=false,roundWon=false;
     volatile int health=100,ammo=30,reserve=90,kills=0;
     volatile long bombSeconds=35;
-    private int program,posHandle,colorHandle,mvpHandle;
+    private int program,posHandle,colorHandle,mvpHandle,modelHandle,cameraHandle,timeHandle,materialHandle;
     private FloatBuffer cube;
     private final float[] proj=new float[16],view=new float[16],model=new float[16],mvp=new float[16],out=new float[16];
-    private long last=System.nanoTime(),lastShot=0,bombStart=0;
+    private long last=System.nanoTime(),lastShot=0,bombStart=0;\n    private float gameTime=0f,recoil=0f,walkPhase=0f;
     private float px=0,pz=5,bombX=-12,bombZ=-28;
     private final ArrayList<Enemy> enemies=new ArrayList<>();
     private final Random random=new Random(7);
@@ -28,15 +28,24 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private static final float[] SAND={.66f,.52f,.34f,1}, SAND_L={.78f,.65f,.46f,1},
         SAND_D={.47f,.36f,.25f,1}, STONE={.39f,.39f,.36f,1},
         METAL={.16f,.18f,.19f,1}, WOOD={.39f,.25f,.13f,1};
-    private static final String V="attribute vec3 aPos; uniform mat4 uMVP; void main(){gl_Position=uMVP*vec4(aPos,1.0);}";
-    private static final String F="precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}";
+    private static final String V="attribute vec3 aPos; uniform mat4 uMVP; uniform mat4 uModel; varying vec3 vWorld; varying vec3 vNormal; void main(){vec4 world=uModel*vec4(aPos,1.0);vWorld=world.xyz;vNormal=normalize(mat3(uModel)*aPos);gl_Position=uMVP*vec4(aPos,1.0);}";
+    private static final String F=
+        "precision mediump float; varying vec3 vWorld; varying vec3 vNormal; uniform vec4 uColor; uniform vec3 uCamera; uniform float uTime; uniform float uMaterial;"+
+        "float hash(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}"+
+        "float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}"+
+        "void main(){vec3 p=vWorld;float n=noise(p*3.1)*.16+noise(p*15.0)*.055;float grain=sin((p.x+p.z*1.7)*31.0)*.025;"+
+        "float mortar=step(.965,fract(p.x*.72))*0.10+step(.965,fract(p.y*.72))*0.06;"+
+        "if(uMaterial<.5){n+=grain-mortar;}else if(uMaterial<1.5){n+=noise(p*1.7)*.10+grain*.5;}else if(uMaterial<2.5){n+=sin(p.z*48.0)*.09+noise(p*8.0)*.06;}else{n+=noise(p*27.0)*.12;}"+
+        "vec3 N=normalize(vNormal);vec3 L=normalize(vec3(-.45,.82,.34));float diff=max(dot(N,L),0.0);float light=.43+diff*.72;"+
+        "float dist=length(uCamera-vWorld);float fog=smoothstep(27.0,66.0,dist);vec3 tex=uColor.rgb*(1.0+n);tex*=light;"+
+        "vec3 fogColor=vec3(.57,.63,.66);vec3 finalColor=mix(tex,fogColor,fog*.72);float pulse=.012*sin(uTime*1.7+p.x*.2);finalColor+=pulse;gl_FragColor=vec4(finalColor,uColor.a);}";
 
     @Override public void onSurfaceCreated(GL10 gl,EGLConfig config){
         GLES20.glClearColor(.48f,.62f,.72f,1);GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glEnable(GLES20.GL_CULL_FACE);GLES20.glCullFace(GLES20.GL_BACK);
         int vs=shader(GLES20.GL_VERTEX_SHADER,V),fs=shader(GLES20.GL_FRAGMENT_SHADER,F);
         program=GLES20.glCreateProgram();GLES20.glAttachShader(program,vs);GLES20.glAttachShader(program,fs);GLES20.glLinkProgram(program);
-        posHandle=GLES20.glGetAttribLocation(program,"aPos");mvpHandle=GLES20.glGetUniformLocation(program,"uMVP");colorHandle=GLES20.glGetUniformLocation(program,"uColor");
+        posHandle=GLES20.glGetAttribLocation(program,"aPos");mvpHandle=GLES20.glGetUniformLocation(program,"uMVP");colorHandle=GLES20.glGetUniformLocation(program,"uColor");modelHandle=GLES20.glGetUniformLocation(program,"uModel");cameraHandle=GLES20.glGetUniformLocation(program,"uCamera");timeHandle=GLES20.glGetUniformLocation(program,"uTime");materialHandle=GLES20.glGetUniformLocation(program,"uMaterial");
         float[] v={
         -.5f,-.5f,.5f, .5f,-.5f,.5f, .5f,.5f,.5f, -.5f,-.5f,.5f, .5f,.5f,.5f, -.5f,.5f,.5f,
         .5f,-.5f,-.5f, -.5f,-.5f,-.5f, -.5f,.5f,-.5f, .5f,-.5f,-.5f, -.5f,.5f,-.5f, .5f,.5f,-.5f,
@@ -59,7 +68,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private void spawn(){for(int i=0;i<7;i++)enemies.add(new Enemy((random.nextFloat()-.5f)*22,-10-random.nextFloat()*26));}
 
     @Override public void onDrawFrame(GL10 gl){
-        long now=System.nanoTime();float dt=Math.min(.05f,(now-last)/1e9f);last=now;
+        long now=System.nanoTime();float dt=Math.min(.05f,(now-last)/1e9f);last=now;gameTime+=dt;recoil=Math.max(0f,recoil-dt*5.8f);
         if(!dead&&!roundWon)update(dt,now);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
         float cp=(float)Math.cos(pitch),sp=(float)Math.sin(pitch),cy=(float)Math.cos(yaw),sy=(float)Math.sin(yaw);
@@ -124,7 +133,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     /** First-person rifle assembly: stock, receiver, barrel, handguard, magazine, grip and optic. */
     private void drawRifle(float fx,float fy,float fz){
         float rx=(float)Math.cos(yaw),rz=(float)Math.sin(yaw);
-        float bx=px+fx*.78f+rx*.34f,by=1.12f-pitch*.08f,bz=pz+fz*.78f+rz*.34f;
+        float bob=(float)Math.sin(walkPhase)*.018f*(Math.abs(moveX)+Math.abs(moveY));\n        float bx=px+fx*.78f+rx*.34f,by=1.12f-pitch*.08f+bob-recoil*.25f,bz=pz+fz*.78f+rz*.34f+recoil*.35f;
         drawWeaponPart(bx,by,bz,0,0,0,.25f,.23f,.72f,new float[]{.12f,.14f,.15f,1});
         drawWeaponPart(bx,by,bz,0,0,.47f,.20f,.19f,.42f,new float[]{.29f,.22f,.15f,1}); // stock
         drawWeaponPart(bx,by,bz,0,0,-.52f,.105f,.105f,.58f,METAL); // barrel
@@ -142,17 +151,19 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,by+ly,z);
         Matrix.rotateM(model,0,(float)Math.toDegrees(yaw),0,1,0);Matrix.scaleM(model,0,sx,sy,sz);
         Matrix.multiplyMM(mvp,0,view,0,model,0);Matrix.multiplyMM(out,0,proj,0,mvp,0);
-        GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(mvpHandle,1,false,out,0);GLES20.glUniform4fv(colorHandle,1,color,0);
+        GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(mvpHandle,1,false,out,0);GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);GLES20.glUniform4fv(colorHandle,1,color,0);
+        GLES20.glUniform3f(cameraHandle,px,1.68f,pz);GLES20.glUniform1f(timeHandle,gameTime);
+        float mat=(color[0]<.23f)?3f:((color[0]>.7f&&color[1]>.5f)?0f:((color[0]>.3f&&color[1]<.3f)?2f:1f));GLES20.glUniform1f(materialHandle,mat);
         GLES20.glEnableVertexAttribArray(posHandle);cube.position(0);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,0,cube);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36);GLES20.glDisableVertexAttribArray(posHandle);
     }
 
     private void update(float dt,long now){
-        float speed=4.4f,forward=-moveY,side=moveX;
+        float speed=4.4f,forward=-moveY,side=moveX;\n        if(Math.abs(moveX)+Math.abs(moveY)>.08f)walkPhase+=dt*10.5f;
         float nx=px+(float)(Math.cos(yaw)*side+Math.sin(yaw)*forward)*speed*dt;
         float nz=pz+(float)(Math.sin(yaw)*side-Math.cos(yaw)*forward)*speed*dt;
         px=Math.max(-16,Math.min(16,nx));pz=Math.max(-36,Math.min(15,nz));
-        if(firing&&now-lastShot>145_000_000L){lastShot=now;if(ammo>0){ammo--;shoot();}}
+        if(firing&&now-lastShot>145_000_000L){lastShot=now;if(ammo>0){ammo--;recoil=.22f;shoot();}}
         for(Enemy e:enemies)if(e.hp>0){
             float dx=px-e.x,dz=pz-e.z,d=(float)Math.sqrt(dx*dx+dz*dz);
             if(d>1.5f){e.x+=dx/d*dt*1.05f;e.z+=dz/d*dt*1.05f;}
