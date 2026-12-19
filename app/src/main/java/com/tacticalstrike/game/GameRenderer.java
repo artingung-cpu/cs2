@@ -20,7 +20,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private int program,posHandle,colorHandle,mvpHandle,modelHandle,cameraHandle,timeHandle,materialHandle;
     private FloatBuffer cube;
     private final float[] proj=new float[16],view=new float[16],model=new float[16],mvp=new float[16],out=new float[16];
-    private long last=System.nanoTime(),lastShot=0,bombStart=0;\n    private float gameTime=0f,recoil=0f,walkPhase=0f,reloadAnim=0f;
+    private long last=System.nanoTime(),lastShot=0,bombStart=0;
+    private float gameTime=0f,recoil=0f,walkPhase=0f,reloadAnim=0f;
     private float px=0,pz=5,bombX=-12,bombZ=-28;
     private final ArrayList<Enemy> enemies=new ArrayList<>();
     private final Random random=new Random(7);
@@ -127,13 +128,17 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private void drawEnemy(Enemy e){
         drawBox(e.x,.98f,e.z,.72f,1.75f,.62f,new float[]{.22f,.27f,.25f,1});
         drawBox(e.x,2.0f,e.z,.5f,.48f,.5f,new float[]{.63f,.46f,.34f,1});
-        drawBox(e.x,.48f,e.z-.36f,.18f,.12f,.24f,METAL);
-        drawBox(e.x,.48f,e.z+.36f,.18f,.12f,.24f,METAL);
+        float stride=(float)Math.sin(gameTime*7.0f+e.z)*.18f;
+        drawBox(e.x-.48f,1.05f+bob,e.z,.22f,.85f,.25f,new float[]{.18f,.22f,.21f,1});
+        drawBox(e.x+.48f,1.05f+bob,e.z,.22f,.85f,.25f,new float[]{.18f,.22f,.21f,1});
+        drawBox(e.x-.22f,.38f+stride*.35f,e.z,.25f,.72f,.28f,METAL);
+        drawBox(e.x+.22f,.38f-stride*.35f,e.z,.25f,.72f,.28f,METAL);
     }
     /** First-person rifle assembly: stock, receiver, barrel, handguard, magazine, grip and optic. */
     private void drawRifle(float fx,float fy,float fz){
         float rx=(float)Math.cos(yaw),rz=(float)Math.sin(yaw);
-        float bob=(float)Math.sin(walkPhase)*.018f*(Math.abs(moveX)+Math.abs(moveY));\n        float bx=px+fx*.78f+rx*.34f+reloadAnim*.10f,by=1.12f-pitch*.08f+bob-recoil*.25f-reloadAnim*.30f,bz=pz+fz*.78f+rz*.34f+recoil*.35f;
+        float bob=(float)Math.sin(walkPhase)*.018f*(Math.abs(moveX)+Math.abs(moveY));
+        float bx=px+fx*.78f+rx*.34f+reloadAnim*.10f,by=1.12f-pitch*.08f+bob-recoil*.25f-reloadAnim*.30f,bz=pz+fz*.78f+rz*.34f+recoil*.35f;
         drawWeaponPart(bx,by,bz,0,0,0,.25f,.23f,.72f,new float[]{.12f,.14f,.15f,1});
         drawWeaponPart(bx,by,bz,0,0,.47f,.20f,.19f,.42f,new float[]{.29f,.22f,.15f,1}); // stock
         drawWeaponPart(bx,by,bz,0,0,-.52f,.105f,.105f,.58f,METAL); // barrel
@@ -159,7 +164,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private void update(float dt,long now){
-        float speed=4.4f,forward=-moveY,side=moveX;\n        if(Math.abs(moveX)+Math.abs(moveY)>.08f)walkPhase+=dt*10.5f;
+        float speed=4.4f,forward=-moveY,side=moveX;
+        if(Math.abs(moveX)+Math.abs(moveY)>.08f)walkPhase+=dt*10.5f;
         float nx=px+(float)(Math.cos(yaw)*side+Math.sin(yaw)*forward)*speed*dt;
         float nz=pz+(float)(Math.sin(yaw)*side-Math.cos(yaw)*forward)*speed*dt;
         px=Math.max(-16,Math.min(16,nx));pz=Math.max(-36,Math.min(15,nz));
