@@ -1,0 +1,30 @@
+name: Windows PC Build
+on:
+  push:
+    branches: [ pc-dust2-windows ]
+    paths:
+      - 'pc/**'
+      - '.github/workflows/windows-pc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export-windows:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate project
+        run: godot --headless --path pc --editor --quit
+      - name: Export Windows build
+        run: |
+          mkdir -p pc/build
+          godot --headless --path pc --export-release "Windows Desktop" pc/build/TacticalStrike2.exe
+          test -s pc/build/TacticalStrike2.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tactical-strike-2-windows
+          path: pc/build/
+          if-no-files-found: error
