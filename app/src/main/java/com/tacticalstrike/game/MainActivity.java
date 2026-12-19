@@ -33,15 +33,20 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas c){
             super.onDraw(c); float w=getWidth(),h=getHeight();
             p.setColor(0x99ffffff);p.setTextSize(25);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-            c.drawText("TACTICAL STRIKE  •  MOBILE FPS",24,36,p);
+            c.drawText("DUST FRONT  •  TACTICAL FPS",24,36,p);
             p.setTextSize(20);c.drawText("MOVE",75,h-145,p);c.drawText("AIM",w*.52f,h-145,p);
             circle(c,105,h-95,54,0x4433aaff);circle(c,w-105,h-105,55,0x66ff5533);
             p.setColor(Color.WHITE);p.setTextSize(22);c.drawText("FIRE",w-132,h-98,p);
             p.setTextSize(18);c.drawText("RELOAD",w-130,55,p);
             c.drawText("HP "+game.health+"   AMMO "+game.ammo+"/"+game.reserve+"   KILLS "+game.kills,24,70,p);
+            // Minimal tactical reticle and health bar
+            float cx=w*.5f,cy=h*.5f;
+            p.setColor(0xeaffffff);p.setStrokeWidth(2.5f);c.drawLine(cx-13,cy,cx-4,cy,p);c.drawLine(cx+4,cy,cx+13,cy,p);c.drawLine(cx,cy-13,cx,cy-4,p);c.drawLine(cx,cy+4,cx,cy+13,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(0xaa111111);c.drawRoundRect(24,82,184,94,6,6,p);
+            p.setColor(game.health>35?0xff42cf78:0xffe34c45);c.drawRoundRect(24,82,24+160*Math.max(0,game.health)/100f,94,6,6,p);
             if(game.bombPlanted){p.setColor(0xffffcc55);p.setTextSize(24);c.drawText("BOMB: "+game.bombSeconds+"s",w*.43f,70,p);}
-            else if(game.canPlant()){p.setColor(0xffffdd66);p.setTextSize(22);c.drawText("SITE A — TAP PLANT",w*.38f,70,p);}
-            else {p.setColor(0xffeeeeee);p.setTextSize(18);c.drawText("SITE A: YELLOW ZONE",w*.40f,70,p);}
+            else if(game.canPlant()){p.setColor(0xffffdd66);p.setTextSize(22);c.drawText("BOMB SITE — TAP PLANT",w*.38f,70,p);}
+            else {p.setColor(0xffeeeeee);p.setTextSize(18);c.drawText("A LONG  •  MID  •  B TUNNELS",w*.40f,70,p);}
             if(game.canPlant()||game.bombPlanted){
                 p.setColor(0xddbb7700);p.setStyle(Paint.Style.FILL);c.drawRoundRect(w-205,h-220,w-25,h-160,18,18,p);
                 p.setColor(Color.WHITE);p.setTextSize(22);c.drawText(game.bombPlanted?"PLANTED":"PLANT",w-177,h-180,p);
