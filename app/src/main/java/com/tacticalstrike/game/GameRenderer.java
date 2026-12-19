@@ -20,7 +20,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private int program,posHandle,colorHandle,mvpHandle,modelHandle,cameraHandle,timeHandle,materialHandle;
     private FloatBuffer cube;
     private final float[] proj=new float[16],view=new float[16],model=new float[16],mvp=new float[16],out=new float[16];
-    private long last=System.nanoTime(),lastShot=0,bombStart=0;\n    private float gameTime=0f,recoil=0f,walkPhase=0f;
+    private long last=System.nanoTime(),lastShot=0,bombStart=0;\n    private float gameTime=0f,recoil=0f,walkPhase=0f,reloadAnim=0f;
     private float px=0,pz=5,bombX=-12,bombZ=-28;
     private final ArrayList<Enemy> enemies=new ArrayList<>();
     private final Random random=new Random(7);
@@ -61,14 +61,14 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     public void setMove(float x,float y){moveX=x;moveY=y;}
     public void look(float x,float y){yaw-=x;pitch=Math.max(-1.05f,Math.min(1.05f,pitch+y));}
     public void setFire(boolean f){firing=f;}
-    public void reload(){if(ammo<30&&reserve>0){int n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;}}
+    public void reload(){if(ammo<30&&reserve>0){int n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloadAnim=1f;}}
     public boolean canPlant(){float ax=px+12,az=pz+28,bx=px-14,bz=pz+32;return !bombPlanted&&!roundWon&&(ax*ax+az*az<12.25f||bx*bx+bz*bz<12.25f);}
     public void plantBomb(){if(canPlant()){float ax=px+12,az=pz+28,bx=px-14,bz=pz+32;if(ax*ax+az*az<bx*bx+bz*bz){bombX=-12;bombZ=-28;}else{bombX=14;bombZ=-32;}bombPlanted=true;bombStart=System.nanoTime();bombSeconds=35;}}
     public void restart(){health=100;ammo=30;reserve=90;kills=0;px=0;pz=5;dead=false;bombPlanted=false;roundWon=false;bombSeconds=35;enemies.clear();spawn();}
     private void spawn(){for(int i=0;i<7;i++)enemies.add(new Enemy((random.nextFloat()-.5f)*22,-10-random.nextFloat()*26));}
 
     @Override public void onDrawFrame(GL10 gl){
-        long now=System.nanoTime();float dt=Math.min(.05f,(now-last)/1e9f);last=now;gameTime+=dt;recoil=Math.max(0f,recoil-dt*5.8f);
+        long now=System.nanoTime();float dt=Math.min(.05f,(now-last)/1e9f);last=now;gameTime+=dt;recoil=Math.max(0f,recoil-dt*5.8f);reloadAnim=Math.max(0f,reloadAnim-dt*1.65f);
         if(!dead&&!roundWon)update(dt,now);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT|GLES20.GL_DEPTH_BUFFER_BIT);
         float cp=(float)Math.cos(pitch),sp=(float)Math.sin(pitch),cy=(float)Math.cos(yaw),sy=(float)Math.sin(yaw);
@@ -133,7 +133,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     /** First-person rifle assembly: stock, receiver, barrel, handguard, magazine, grip and optic. */
     private void drawRifle(float fx,float fy,float fz){
         float rx=(float)Math.cos(yaw),rz=(float)Math.sin(yaw);
-        float bob=(float)Math.sin(walkPhase)*.018f*(Math.abs(moveX)+Math.abs(moveY));\n        float bx=px+fx*.78f+rx*.34f,by=1.12f-pitch*.08f+bob-recoil*.25f,bz=pz+fz*.78f+rz*.34f+recoil*.35f;
+        float bob=(float)Math.sin(walkPhase)*.018f*(Math.abs(moveX)+Math.abs(moveY));\n        float bx=px+fx*.78f+rx*.34f+reloadAnim*.10f,by=1.12f-pitch*.08f+bob-recoil*.25f-reloadAnim*.30f,bz=pz+fz*.78f+rz*.34f+recoil*.35f;
         drawWeaponPart(bx,by,bz,0,0,0,.25f,.23f,.72f,new float[]{.12f,.14f,.15f,1});
         drawWeaponPart(bx,by,bz,0,0,.47f,.20f,.19f,.42f,new float[]{.29f,.22f,.15f,1}); // stock
         drawWeaponPart(bx,by,bz,0,0,-.52f,.105f,.105f,.58f,METAL); // barrel
