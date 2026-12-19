@@ -183,7 +183,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private void drawBox(float x,float y,float z,float sx,float sy,float sz,float[] color){
         Matrix.setIdentityM(model,0);Matrix.translateM(model,0,x,y,z);Matrix.scaleM(model,0,sx,sy,sz);
         Matrix.multiplyMM(mvp,0,view,0,model,0);Matrix.multiplyMM(out,0,proj,0,mvp,0);
-        GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(mvpHandle,1,false,out,0);GLES20.glUniform4fv(colorHandle,1,color,0);
+        GLES20.glUseProgram(program);GLES20.glUniformMatrix4fv(mvpHandle,1,false,out,0);GLES20.glUniformMatrix4fv(modelHandle,1,false,model,0);GLES20.glUniform4fv(colorHandle,1,color,0);
+        GLES20.glUniform3f(cameraHandle,px,1.68f,pz);GLES20.glUniform1f(timeHandle,gameTime);
+        float mat=(color[0]<.23f)?3f:((color[0]>.7f&&color[1]>.5f)?0f:((color[0]>.3f&&color[1]<.3f)?2f:1f));GLES20.glUniform1f(materialHandle,mat);
         GLES20.glEnableVertexAttribArray(posHandle);cube.position(0);GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,0,cube);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36);GLES20.glDisableVertexAttribArray(posHandle);
     }
