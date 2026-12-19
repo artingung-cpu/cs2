@@ -21,7 +21,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private FloatBuffer cube;
     private final float[] proj=new float[16],view=new float[16],model=new float[16],mvp=new float[16],out=new float[16];
     private long last=System.nanoTime(),lastShot=0,bombStart=0;
-    private float px=0,pz=5;
+    private float px=0,pz=5,bombX=-12,bombZ=-28;
     private final ArrayList<Enemy> enemies=new ArrayList<>();
     private final Random random=new Random(7);
     private static class Enemy {float x,z,hp=100;long attack;Enemy(float a,float b){x=a;z=b;}}
@@ -53,8 +53,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     public void look(float x,float y){yaw-=x;pitch=Math.max(-1.05f,Math.min(1.05f,pitch+y));}
     public void setFire(boolean f){firing=f;}
     public void reload(){if(ammo<30&&reserve>0){int n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;}}
-    public boolean canPlant(){float dx=px,dz=pz+22;return !bombPlanted&&!roundWon&&dx*dx+dz*dz<20.25f;}
-    public void plantBomb(){if(canPlant()){bombPlanted=true;bombStart=System.nanoTime();bombSeconds=35;}}
+    public boolean canPlant(){float ax=px+12,az=pz+28,bx=px-14,bz=pz+32;return !bombPlanted&&!roundWon&&(ax*ax+az*az<12.25f||bx*bx+bz*bz<12.25f);}
+    public void plantBomb(){if(canPlant()){float ax=px+12,az=pz+28,bx=px-14,bz=pz+32;if(ax*ax+az*az<bx*bx+bz*bz){bombX=-12;bombZ=-28;}else{bombX=14;bombZ=-32;}bombPlanted=true;bombStart=System.nanoTime();bombSeconds=35;}}
     public void restart(){health=100;ammo=30;reserve=90;kills=0;px=0;pz=5;dead=false;bombPlanted=false;roundWon=false;bombSeconds=35;enemies.clear();spawn();}
     private void spawn(){for(int i=0;i<7;i++)enemies.add(new Enemy((random.nextFloat()-.5f)*22,-10-random.nextFloat()*26));}
 
@@ -103,7 +103,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         for(int i=0;i<9;i++){float z=-34+i*5.2f;drawBox(-17.35f,1.0f,z,.12f,.18f,2.2f,SAND_L);drawBox(17.35f,1.0f,z,.12f,.18f,2.2f,SAND_L);}
         // Bomb sites marked by painted yellow boundary lines
         siteMark(-12,-28);siteMark(14,-32);
-        if(bombPlanted)drawBox(-12,.42f,-28,.42f,.42f,.42f,new float[]{.95f,.08f,.04f,1});
+        if(bombPlanted)drawBox(bombX,.42f,bombZ,.42f,.42f,.42f,new float[]{.95f,.08f,.04f,1});
     }
     private void siteMark(float x,float z){
         float[] yellow={.95f,.72f,.08f,1};
