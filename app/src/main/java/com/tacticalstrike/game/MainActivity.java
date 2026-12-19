@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
             if(a==MotionEvent.ACTION_DOWN){
                 sx=lastX=x;sy=lastY=y;
                 if((game.roundWon||game.dead)){game.restart();invalidate();return true;}
-                if(game.canPlant()&&x>getWidth()*.65f&&y>getHeight()*.68f&&y<getHeight()*.88f){game.plantBomb();invalidate();return true;}
+                if(game.canPlant()&&x>getWidth()-220&&x<getWidth()-15&&y>getHeight()-235&&y<getHeight()-145){game.plantBomb();invalidate();return true;}
                 if(x>getWidth()*.78f && y>getHeight()*.72f){game.setFire(true);shoot=true;}
                 else if(x>getWidth()*.78f && y<getHeight()*.25f){game.reload();}
                 else if(x<getWidth()*.35f){move=true;game.setMove(0,0);}
