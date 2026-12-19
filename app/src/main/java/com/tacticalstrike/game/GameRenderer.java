@@ -126,8 +126,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         drawBox(x-sx*.28f,y,z-sz*.51f,.09f,sy*.85f,.035f,new float[]{.62f,.43f,.23f,1});
     }
     private void drawEnemy(Enemy e){
-        drawBox(e.x,.98f,e.z,.72f,1.75f,.62f,new float[]{.22f,.27f,.25f,1});
-        drawBox(e.x,2.0f,e.z,.5f,.48f,.5f,new float[]{.63f,.46f,.34f,1});
+        float bob=(float)Math.sin(gameTime*5.5f+e.x)*.045f;
+        drawBox(e.x,.98f+bob,e.z,.72f,1.75f,.62f,new float[]{.22f,.27f,.25f,1});
+        drawBox(e.x,2.0f+bob,e.z,.5f,.48f,.5f,new float[]{.63f,.46f,.34f,1});
         float stride=(float)Math.sin(gameTime*7.0f+e.z)*.18f;
         drawBox(e.x-.48f,1.05f+bob,e.z,.22f,.85f,.25f,new float[]{.18f,.22f,.21f,1});
         drawBox(e.x+.48f,1.05f+bob,e.z,.22f,.85f,.25f,new float[]{.18f,.22f,.21f,1});
