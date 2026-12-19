@@ -25,7 +25,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private float px=0,pz=5,bombX=-12,bombZ=-28;
     private final ArrayList<Enemy> enemies=new ArrayList<>();
     private final Random random=new Random(7);
-    private static class Enemy {float x,z,hp=100;long attack;Enemy(float a,float b){x=a;z=b;}}
+    private static class Enemy {float x,z,hp=100,yaw;long attack;boolean muzzle;Enemy(float a,float b){x=a;z=b;}}
     private static final float[] SAND={.66f,.52f,.34f,1}, SAND_L={.78f,.65f,.46f,1},
         SAND_D={.47f,.36f,.25f,1}, STONE={.39f,.39f,.36f,1},
         METAL={.16f,.18f,.19f,1}, WOOD={.39f,.25f,.13f,1};
