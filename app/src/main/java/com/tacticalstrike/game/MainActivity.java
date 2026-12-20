@@ -161,6 +161,15 @@ public class MainActivity extends Activity {
                 p.setColor(0xffffcc55);
                 p.setTextSize(24);
                 c.drawText("BOMB: " + game.bombSeconds + "s", w * .43f, 70, p);
+                if (game.canDefuse()) {
+                    p.setColor(0xff66e6ff);
+                    p.setTextSize(18);
+                    c.drawText("HOLD DEFUSE", w * .43f, 98, p);
+                    p.setColor(0xff66e6ff);
+                    c.drawRoundRect(w - 205, h - 220, w - 25, h - 160, 18, 18, p);
+                    p.setColor(Color.BLACK);
+                    c.drawText("DEFUSE " + (int)(game.defuseProgress / 3f * 100f) + "%", w - 193, h - 180, p);
+                }
             } else if (game.canPlant()) {
                 p.setColor(0xffffdd66);
                 p.setTextSize(22);
@@ -202,7 +211,9 @@ public class MainActivity extends Activity {
                     int id = e.getPointerId(idx);
                     float x = e.getX(idx), y = e.getY(idx);
                     if (game.roundWon || game.dead) { game.restart(); return true; }
-                    if (game.canPlant() && x > w - 220 && x < w - 15 && y > h - 235 && y < h - 145) {
+                    if (game.canDefuse() && x > w - 220 && x < w - 15 && y > h - 235 && y < h - 145) {
+                        game.setDefusing(true);
+                    } else if (game.canPlant() && x > w - 220 && x < w - 15 && y > h - 235 && y < h - 145) {
                         game.plantBomb();
                     } else if (x > w * .78f && y > h * .72f && firePtr < 0) {
                         firePtr = id;
@@ -239,12 +250,14 @@ public class MainActivity extends Activity {
                     if (id == movePtr) { movePtr = -1; game.setMove(0, 0); }
                     if (id == lookPtr) lookPtr = -1;
                     if (id == firePtr) { firePtr = -1; game.setFire(false); }
+                    game.setDefusing(false);
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL: {
                     movePtr = lookPtr = firePtr = -1;
                     game.setMove(0, 0);
                     game.setFire(false);
+                    game.setDefusing(false);
                     return true;
                 }
                 default:
