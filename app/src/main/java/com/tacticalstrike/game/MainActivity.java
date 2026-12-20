@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
     private GameRenderer game;
     private ControlView controls;
     private GLSurfaceView gl;
+    private GameAudio audio;
 
     /** Picks 4x MSAA + 8-bit stencil when the device supports it, falling back gracefully. */
     static class Chooser implements GLSurfaceView.EGLConfigChooser {
@@ -47,7 +48,8 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512 | 4096);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         FrameLayout root = new FrameLayout(this);
-        game = new GameRenderer();
+        audio = new GameAudio();
+        game = new GameRenderer(audio);
         gl = new GLSurfaceView(this);
         gl.setEGLContextClientVersion(2);
         gl.setEGLConfigChooser(new Chooser());
