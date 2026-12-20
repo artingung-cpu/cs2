@@ -26,7 +26,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     volatile long bombSeconds = 35;
     volatile float damageFlash = 0f, hitMarker = 0f, reloadLeft = 0f;
     volatile boolean pendingRestart = false;
-    volatile boolean defusing = false;
+    volatile boolean defusing = false, bombDefused = false;
     volatile float defuseProgress = 0f;
 
     // ---------- constants ----------
@@ -490,7 +490,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private void doRestart() {
         health = 100; ammo = 30; reserve = 90; kills = 0; px = 0; pz = 6.75f; yaw = 0; pitch = 0;
         dead = false; bombPlanted = false; roundWon = false; bombSeconds = 35; reloadLeft = 0f;
-        defusing = false; defuseProgress = 0f;
+        defusing = false; bombDefused = false; defuseProgress = 0f;
         damageFlash = 0f; kick = 0f; kickYaw = 0f;
         enemies.clear(); sparks.clear(); spawn();
     }
@@ -848,7 +848,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             if (defusing && canDefuse()) {
                 defuseProgress += dt;
                 if (defuseProgress >= 3f) {
-                    bombPlanted = false; defusing = false; roundWon = true;
+                    bombPlanted = false; defusing = false; bombDefused = true; roundWon = true;
                 }
             } else {
                 defusing = false;
