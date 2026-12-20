@@ -26,6 +26,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     volatile long bombSeconds = 35;
     volatile float damageFlash = 0f, hitMarker = 0f, reloadLeft = 0f;
     volatile boolean pendingRestart = false;
+    volatile boolean defusing = false;
+    volatile float defuseProgress = 0f;
 
     // ---------- constants ----------
     private static final float RELOAD_TIME = 1.7f;
@@ -465,6 +467,12 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     public void look(float x, float y) { yaw -= x; pitch = Math.max(-1.05f, Math.min(1.05f, pitch + y)); }
     public void setFire(boolean f) { firing = f; }
     public void reload() { if (ammo < 30 && reserve > 0 && reloadLeft <= 0f && !dead) { reloadLeft = RELOAD_TIME; audio.playReload(); } }
+    public boolean canDefuse() {
+        if (!bombPlanted || roundWon || dead) return false;
+        float dx = px - bombX, dz = pz - bombZ;
+        return dx * dx + dz * dz <= 16f;
+    }
+    public void setDefusing(boolean active) { defusing = active && canDefuse(); }
     public boolean canPlant() {
         float ax = px + 16.2f, az = pz + 37.8f, bx = px - 18.9f, bz = pz + 43.2f;
         return !bombPlanted && !roundWon && (ax * ax + az * az < 22.315f || bx * bx + bz * bz < 22.315f);
@@ -482,6 +490,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private void doRestart() {
         health = 100; ammo = 30; reserve = 90; kills = 0; px = 0; pz = 6.75f; yaw = 0; pitch = 0;
         dead = false; bombPlanted = false; roundWon = false; bombSeconds = 35; reloadLeft = 0f;
+        defusing = false; defuseProgress = 0f;
         damageFlash = 0f; kick = 0f; kickYaw = 0f;
         enemies.clear(); sparks.clear(); spawn();
     }
@@ -836,6 +845,15 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             }
         }
         if (bombPlanted) {
+            if (defusing && canDefuse()) {
+                defuseProgress += dt;
+                if (defuseProgress >= 3f) {
+                    bombPlanted = false; defusing = false; roundWon = true;
+                }
+            } else {
+                defusing = false;
+                defuseProgress = 0f;
+            }
             long left = 35 - (now - bombStart) / 1_000_000_000L;
             bombSeconds = Math.max(0, left);
             if (left <= 0 && !roundWon) { roundWon = true; audio.playExplosion(); }
