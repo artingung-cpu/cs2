@@ -179,18 +179,22 @@ public class MainActivity extends Activity {
                 p.setTextSize(18);
                 c.drawText("A LONG  •  MID  •  B TUNNELS", w * .40f, 70, p);
             }
-            if (game.canPlant() || game.bombPlanted) {
-                p.setColor(0xddbb7700);
+            if (game.canPlant() || game.canDefuse()) {
+                p.setColor(game.canDefuse() ? 0xdd168c9b : 0xddbb7700);
                 p.setStyle(Paint.Style.FILL);
                 c.drawRoundRect(w - 205, h - 220, w - 25, h - 160, 18, 18, p);
                 p.setColor(Color.WHITE);
                 p.setTextSize(22);
-                c.drawText(game.bombPlanted ? "PLANTED" : "PLANT", w - 177, h - 180, p);
+                c.drawText(game.canDefuse() ? "DEFUSE" : "PLANT", w - 177, h - 180, p);
+                if (game.canDefuse()) {
+                    p.setTextSize(14);
+                    c.drawText((int)(game.defuseProgress / 3f * 100f) + "%", w - 118, h - 188, p);
+                }
             }
             if (game.roundWon) {
                 p.setTextSize(42);
                 p.setColor(Color.GREEN);
-                c.drawText("BOMB DETONATED — ROUND WON", w * .20f, h * .48f, p);
+                c.drawText(game.bombDefused ? "BOMB DEFUSED — ROUND WON" : "BOMB DETONATED — ROUND WON", w * .20f, h * .48f, p);
                 c.drawText("TAP TO RESTART", w * .38f, h * .58f, p);
             }
             if (game.dead) {
