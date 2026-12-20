@@ -29,6 +29,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
 
     // ---------- constants ----------
     private static final float RELOAD_TIME = 1.7f;
+    // Scale the whole arena and its collision geometry without changing material/shader quality.
+    private static final float WORLD_SCALE = 1.35f;
     private static final float M_SAND = 0f, M_STONE = 1f, M_WOOD = 2f, M_METAL = 3f, M_CLOTH = 4f,
             M_EMIT = 5f, M_SKY = 6f, M_SHADOW = 7f, M_SKIN = 8f;
     private static final int DUST_N = 180;
@@ -90,7 +92,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             "else if(m<4.5){alb*=.85+fine*.22+sin(uv.x*90.0)*sin(uv.y*90.0)*.03;spec=.02;}" +
             "else{alb*=.95+n*.1;spec=.15;shin=24.0;}" +
             "float ndl=dot(N,L);" +
-            "float tun=step(11.5,vWorld.x)*step(vWorld.x,16.3)*step(vWorld.z,-8.4)*step(-31.6,vWorld.z)*step(vWorld.y,3.1);" +
+            "float tun=step(15.5,vWorld.x)*step(vWorld.x,22.0)*step(vWorld.z,-11.3)*step(-42.7,vWorld.z)*step(vWorld.y,4.2);" +
             "float sunVis=mix(1.0,.12,tun);float diff=max(ndl,0.0)*sunVis;" +
             "vec3 sunCol=vec3(1.0,.9,.72)*2.6;" +
             "vec3 amb=mix(vec3(.30,.24,.17),vec3(.34,.46,.70),N.y*.5+.5)*mix(1.0,.5,tun);" +
@@ -136,7 +138,10 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private long last = System.nanoTime(), lastShot = 0, bombStart = 0;
     private float gameTime = 0f, recoil = 0f, walkPhase = 0f, muzzleT = 0f, kick = 0f, kickYaw = 0f, camY = 1.68f;
     private float flashRot = 0f;
-    private float px = 0, pz = 5, bombX = -12, bombZ = -28;
+    private float px = 0, pz = 6.75f, bombX = -16.2f, bombZ = -37.8f;
+    private final GameAudio audio;
+
+    public GameRenderer(GameAudio audio) { this.audio = audio; }
     private final ArrayList<Enemy> enemies = new ArrayList<>();
     private final ArrayList<Solid> solids = new ArrayList<>();
     private final ArrayList<float[]> colliders = new ArrayList<>();
@@ -203,7 +208,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         surfH = h;
         GLES20.glViewport(0, 0, w, h);
         float asp = (float) w / h;
-        Matrix.perspectiveM(proj, 0, 70, asp, .15f, 130f);
+        Matrix.perspectiveM(proj, 0, 70, asp, .15f, 180f);
         Matrix.perspectiveM(wproj, 0, 55, asp, .03f, 10f);
     }
 
@@ -254,9 +259,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         Random r = new Random(3);
         float[] d = new float[DUST_N * 3];
         for (int i = 0; i < DUST_N; i++) {
-            d[i * 3] = (r.nextFloat() - .5f) * 36f;
+            d[i * 3] = (r.nextFloat() - .5f) * 48.6f;
             d[i * 3 + 1] = r.nextFloat() * 7f;
-            d[i * 3 + 2] = -38f + r.nextFloat() * 56f;
+            d[i * 3 + 2] = -51.3f + r.nextFloat() * 75.6f;
         }
         dust = ByteBuffer.allocateDirect(d.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         dust.put(d).position(0);
@@ -276,10 +281,13 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     // ===================================================================
     private void box(float x, float y, float z, float sx, float sy, float sz, float yawDeg,
                      float[] c, float m, boolean collide, boolean cast) {
-        solids.add(new Solid(x, y, z, sx, sy, sz, yawDeg, c, m, cast));
+        solids.add(new Solid(x * WORLD_SCALE, y * WORLD_SCALE, z * WORLD_SCALE,
+                sx * WORLD_SCALE, sy * WORLD_SCALE, sz * WORLD_SCALE, yawDeg, c, m, cast));
         if (collide) addCollider(x, y, z, sx, sy, sz);
     }
     private void addCollider(float x, float y, float z, float sx, float sy, float sz) {
+        x *= WORLD_SCALE; y *= WORLD_SCALE; z *= WORLD_SCALE;
+        sx *= WORLD_SCALE; sy *= WORLD_SCALE; sz *= WORLD_SCALE;
         colliders.add(new float[]{x - sx / 2, y - sy / 2, z - sz / 2, x + sx / 2, y + sy / 2, z + sz / 2});
     }
     private void wall(float x, float y, float z, float sx, float sy, float sz, float[] c, float m) {
@@ -440,22 +448,23 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     public void setMove(float x, float y) { moveX = x; moveY = y; }
     public void look(float x, float y) { yaw -= x; pitch = Math.max(-1.05f, Math.min(1.05f, pitch + y)); }
     public void setFire(boolean f) { firing = f; }
-    public void reload() { if (ammo < 30 && reserve > 0 && reloadLeft <= 0f && !dead) reloadLeft = RELOAD_TIME; }
+    public void reload() { if (ammo < 30 && reserve > 0 && reloadLeft <= 0f && !dead) { reloadLeft = RELOAD_TIME; audio.playReload(); } }
     public boolean canPlant() {
-        float ax = px + 12, az = pz + 28, bx = px - 14, bz = pz + 32;
-        return !bombPlanted && !roundWon && (ax * ax + az * az < 12.25f || bx * bx + bz * bz < 12.25f);
+        float ax = px + 16.2f, az = pz + 37.8f, bx = px - 18.9f, bz = pz + 43.2f;
+        return !bombPlanted && !roundWon && (ax * ax + az * az < 22.315f || bx * bx + bz * bz < 22.315f);
     }
     public void plantBomb() {
         if (canPlant()) {
-            float ax = px + 12, az = pz + 28, bx = px - 14, bz = pz + 32;
-            if (ax * ax + az * az < bx * bx + bz * bz) { bombX = -12; bombZ = -28; } else { bombX = 14; bombZ = -32; }
+            float ax = px + 16.2f, az = pz + 37.8f, bx = px - 18.9f, bz = pz + 43.2f;
+            if (ax * ax + az * az < bx * bx + bz * bz) { bombX = -16.2f; bombZ = -37.8f; } else { bombX = 18.9f; bombZ = -43.2f; }
             bombPlanted = true; bombStart = System.nanoTime(); bombSeconds = 35;
+            audio.playPlant();
         }
     }
     public void restart() { pendingRestart = true; }
 
     private void doRestart() {
-        health = 100; ammo = 30; reserve = 90; kills = 0; px = 0; pz = 5; yaw = 0; pitch = 0;
+        health = 100; ammo = 30; reserve = 90; kills = 0; px = 0; pz = 6.75f; yaw = 0; pitch = 0;
         dead = false; bombPlanted = false; roundWon = false; bombSeconds = 35; reloadLeft = 0f;
         damageFlash = 0f; kick = 0f; kickYaw = 0f;
         enemies.clear(); sparks.clear(); spawn();
@@ -464,7 +473,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private void spawn() {
         for (int i = 0; i < 7; i++) {
             for (int tries = 0; tries < 80; tries++) {
-                float x = (random.nextFloat() - .5f) * 28f, z = -8f - random.nextFloat() * 28f;
+                float x = (random.nextFloat() - .5f) * 37.8f, z = -10.8f - random.nextFloat() * 37.8f;
                 if (!blockedAt(x, z, .8f)) { enemies.add(new Enemy(x, z, i % 3)); break; }
             }
         }
@@ -749,9 +758,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         float speed = 4.4f;
         float vx = (-sy * fwd + cy * side) * speed * dt;
         float vz = (-cy * fwd - sy * side) * speed * dt;
-        float nx = Math.max(-16f, Math.min(16f, px + vx));
+        float nx = Math.max(-21.6f, Math.min(21.6f, px + vx));
         if (!blockedAt(nx, pz, .38f)) px = nx;
-        float nz = Math.max(-36f, Math.min(15f, pz + vz));
+        float nz = Math.max(-48.6f, Math.min(20.25f, pz + vz));
         if (!blockedAt(px, nz, .38f)) pz = nz;
 
         // --- reload ---
@@ -769,6 +778,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             lastShot = now;
             if (ammo > 0) {
                 ammo--;
+                audio.playShot();
                 recoil = 1f;
                 muzzleT = .07f;
                 flashRot = random.nextFloat() * 90f;
@@ -804,6 +814,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
                 e.flashT = .09f;
                 if (random.nextFloat() < (d < 9f ? .62f : .38f)) {
                     health = Math.max(0, health - (d < 9f ? 8 : 5));
+                    audio.playDamage();
                     damageFlash = 1f;
                 }
             }
@@ -811,7 +822,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         if (bombPlanted) {
             long left = 35 - (now - bombStart) / 1_000_000_000L;
             bombSeconds = Math.max(0, left);
-            if (left <= 0) roundWon = true;
+            if (left <= 0 && !roundWon) { roundWon = true; audio.playExplosion(); }
         }
         if (health <= 0) dead = true;
         boolean allGone = true;
@@ -837,8 +848,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         } else {
             e.stuck = Math.max(0f, e.stuck - dt);
         }
-        e.x = Math.max(-16.5f, Math.min(16.5f, e.x));
-        e.z = Math.max(-37f, Math.min(17f, e.z));
+        e.x = Math.max(-22.3f, Math.min(22.3f, e.x));
+        e.z = Math.max(-50f, Math.min(23f, e.z));
     }
 
     private void spark(float x, float y, float z, float r, float g, float b) {
@@ -872,6 +883,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         }
         if (best != null) {
             best.hp -= head ? 100f : 34f;
+            audio.playHit();
             best.hitT = 1f;
             hitMarker = .3f;
             spark(ox + dx * bestT, oy + dy * bestT, oz + dz * bestT, .9f, .05f, .03f);
