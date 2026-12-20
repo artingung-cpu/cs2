@@ -123,6 +123,10 @@ public class MainActivity extends Activity {
             c.drawText("AIM", w * .52f, h - 145, p);
             circle(c, 105, h - 95, 54, 0x4433aaff);
             circle(c, w - 105, h - 105, 55, 0x66ff5533);
+            circle(c, w - 235, h - 105, 48, 0x6655bbff);
+            p.setColor(Color.WHITE);
+            p.setTextSize(20);
+            c.drawText("JUMP", w - 268, h - 98, p);
             p.setColor(Color.WHITE);
             p.setTextSize(22);
             c.drawText("FIRE", w - 132, h - 98, p);
@@ -215,7 +219,9 @@ public class MainActivity extends Activity {
                     int id = e.getPointerId(idx);
                     float x = e.getX(idx), y = e.getY(idx);
                     if (game.roundWon || game.dead) { game.restart(); return true; }
-                    if (game.canDefuse() && x > w - 220 && x < w - 15 && y > h - 235 && y < h - 145) {
+                    if (x > w - 295 && x < w - 175 && y > h - 165 && y < h - 45) {
+                        game.jump();
+                    } else if (game.canDefuse() && x > w - 220 && x < w - 15 && y > h - 235 && y < h - 145) {
                         game.setDefusing(true);
                     } else if (game.canPlant() && x > w - 220 && x < w - 15 && y > h - 235 && y < h - 145) {
                         game.plantBomb();
