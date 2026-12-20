@@ -141,6 +141,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     private long last = System.nanoTime(), lastShot = 0, bombStart = 0;
     private float gameTime = 0f, recoil = 0f, walkPhase = 0f, muzzleT = 0f, kick = 0f, kickYaw = 0f, camY = 1.68f;
     private float flashRot = 0f;
+    private float jumpHeight = 0f, jumpVelocity = 0f;
     private float px = 0, pz = 6.75f, bombX = -16.2f, bombZ = -37.8f;
     private final GameAudio audio;
 
@@ -466,6 +467,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     public void setMove(float x, float y) { moveX = x; moveY = y; }
     public void look(float x, float y) { yaw -= x; pitch = Math.max(-1.05f, Math.min(1.05f, pitch + y)); }
     public void setFire(boolean f) { firing = f; }
+    public void jump() { if (jumpHeight <= 0.001f && !dead && !roundWon) jumpVelocity = 5.4f; }
     public void reload() { if (ammo < 30 && reserve > 0 && reloadLeft <= 0f && !dead) { reloadLeft = RELOAD_TIME; audio.playReload(); } }
     public boolean canDefuse() {
         if (!bombPlanted || roundWon || dead) return false;
@@ -528,7 +530,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         else for (Enemy e : enemies) if (e.hp <= 0) e.deadT += dt;
 
         float moveAmt = Math.min(1f, Math.abs(moveX) + Math.abs(moveY));
-        camY = 1.68f + (float) Math.sin(walkPhase * 2f) * .025f * moveAmt;
+        camY = 1.68f + jumpHeight + (float) Math.sin(walkPhase * 2f) * .025f * moveAmt;
         float aimYaw = yaw + kickYaw, aimPitch = pitch + kick;
         float cp = (float) Math.cos(aimPitch), sp = (float) Math.sin(aimPitch);
         float cy = (float) Math.cos(aimYaw), sy = (float) Math.sin(aimYaw);
@@ -781,6 +783,11 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         if (len > .08f) walkPhase += dt * 10.5f;
         if (len > 1f) { fwd /= len; side /= len; }
         float speed = 4.4f;
+        if (jumpHeight > 0f || jumpVelocity > 0f) {
+            jumpHeight += jumpVelocity * dt;
+            jumpVelocity -= 14.5f * dt;
+            if (jumpHeight <= 0f) { jumpHeight = 0f; jumpVelocity = 0f; }
+        }
         float vx = (-sy * fwd + cy * side) * speed * dt;
         float vz = (-cy * fwd - sy * side) * speed * dt;
         float nx = Math.max(-27f, Math.min(27f, px + vx));
@@ -823,7 +830,7 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             e.yaw = (float) Math.atan2(dx, -dz);
             boolean los = hasLOS(e);
             e.moving = 0f;
-            float step = dt * 1.6f;
+            float step = dt * 2.45f;
             float ndx = dx / Math.max(.01f, d), ndz = dz / Math.max(.01f, d);
             if (d > (los ? 9f : 1.5f)) {
                 moveEnemy(e, ndx * step, ndz * step, dt);
