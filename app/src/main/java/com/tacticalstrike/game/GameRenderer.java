@@ -30,11 +30,12 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     // ---------- constants ----------
     private static final float RELOAD_TIME = 1.7f;
     // Scale the whole arena and its collision geometry without changing material/shader quality.
-    private static final float WORLD_SCALE = 1.35f;
+    private static final float WORLD_SCALE = 1.5f;
     private static final float M_SAND = 0f, M_STONE = 1f, M_WOOD = 2f, M_METAL = 3f, M_CLOTH = 4f,
             M_EMIT = 5f, M_SKY = 6f, M_SHADOW = 7f, M_SKIN = 8f;
     private static final int DUST_N = 180;
 
+    private static final float[] WATER = {.035f, .30f, .43f, 1}, WATER_EDGE = {.28f, .38f, .32f, 1};
     private static final float[] SAND = {.66f, .52f, .34f, 1}, SAND_L = {.78f, .65f, .46f, 1},
             SAND_D = {.47f, .36f, .25f, 1}, STONE = {.39f, .39f, .36f, 1},
             METAL = {.16f, .18f, .19f, 1}, WOOD = {.39f, .25f, .13f, 1},
@@ -390,6 +391,21 @@ public class GameRenderer implements GLSurfaceView.Renderer {
             float s = .12f + r.nextFloat() * .22f;
             box(rx, s * .4f, rz, s * 1.4f, s * .8f, s, r.nextFloat() * 90f, SAND_D, M_STONE, false, false);
         }
+        // Expanded oasis lake: layered shore, reflective blue water and rocky banks.
+        flat(-13f, .015f, 8.5f, 12.8f, .10f, 10.2f, WATER_EDGE, M_STONE);
+        flat(-13f, .085f, 8.5f, 10.8f, .035f, 8.2f, WATER, M_METAL);
+        // Irregular shoreline rocks and reeds frame the lake without blocking the combat lanes.
+        for (int i = 0; i < 12; i++) {
+            float a = (float) (i * Math.PI * 2.0 / 12.0);
+            float rx = -13f + (float) Math.cos(a) * 5.8f;
+            float rz = 8.5f + (float) Math.sin(a) * 4.5f;
+            decor(rx, .22f, rz, .55f + (i % 3) * .16f, .35f + (i % 2) * .12f,
+                    .48f, i % 2 == 0 ? SAND_D : STONE, M_STONE);
+            if (i % 3 == 0) {
+                decor(rx + .35f, .55f, rz - .25f, .07f, .75f, .07f, GREEN_E, M_CLOTH);
+                decor(rx + .48f, .48f, rz - .10f, .06f, .60f, .06f, GREEN_E, M_CLOTH);
+            }
+        }
         siteMark(-12, -28);
         siteMark(14, -32);
     }
@@ -471,9 +487,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
     }
 
     private void spawn() {
-        for (int i = 0; i < 7; i++) {
-            for (int tries = 0; tries < 80; tries++) {
-                float x = (random.nextFloat() - .5f) * 37.8f, z = -10.8f - random.nextFloat() * 37.8f;
+        for (int i = 0; i < 15; i++) {
+            for (int tries = 0; tries < 120; tries++) {
+                float x = (random.nextFloat() - .5f) * 45f, z = -12f - random.nextFloat() * 43f;
                 if (!blockedAt(x, z, .8f)) { enemies.add(new Enemy(x, z, i % 3)); break; }
             }
         }
@@ -758,9 +774,9 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         float speed = 4.4f;
         float vx = (-sy * fwd + cy * side) * speed * dt;
         float vz = (-cy * fwd - sy * side) * speed * dt;
-        float nx = Math.max(-21.6f, Math.min(21.6f, px + vx));
+        float nx = Math.max(-27f, Math.min(27f, px + vx));
         if (!blockedAt(nx, pz, .38f)) px = nx;
-        float nz = Math.max(-48.6f, Math.min(20.25f, pz + vz));
+        float nz = Math.max(-56f, Math.min(27f, pz + vz));
         if (!blockedAt(px, nz, .38f)) pz = nz;
 
         // --- reload ---
@@ -848,8 +864,8 @@ public class GameRenderer implements GLSurfaceView.Renderer {
         } else {
             e.stuck = Math.max(0f, e.stuck - dt);
         }
-        e.x = Math.max(-22.3f, Math.min(22.3f, e.x));
-        e.z = Math.max(-50f, Math.min(23f, e.z));
+        e.x = Math.max(-27.5f, Math.min(27.5f, e.x));
+        e.z = Math.max(-57f, Math.min(28f, e.z));
     }
 
     private void spark(float x, float y, float z, float r, float g, float b) {
