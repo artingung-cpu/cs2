@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [ main, graphics-upgrade ]
+    branches: [ main, graphics-upgrade, expanded-map-audio ]
   workflow_dispatch:
 permissions:
   contents: read
